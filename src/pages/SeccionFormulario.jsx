@@ -75,6 +75,16 @@ function CeldaInput({ col, value, onChange }) {
   )
 }
 
+// En pantallas chicas las tablas se apilan y cada celda lleva el nombre de su columna
+function Celda({ col, value, onChange }) {
+  return (
+    <div className="min-w-0">
+      <span className="lg:hidden block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">{col.label}</span>
+      <CeldaInput col={col} value={value} onChange={onChange} />
+    </div>
+  )
+}
+
 // ─── Tabla FIJA: filas predefinidas por opciones_pregunta ─────────────────────
 function TablaFija({ pregunta, currentAnswer, onChange }) {
   const columnas = pregunta.config?.columnas ?? [{ key: 'cantidad', label: 'Cantidad', tipo: 'numero' }]
@@ -97,16 +107,16 @@ function TablaFija({ pregunta, currentAnswer, onChange }) {
   const colsStyle = { gridTemplateColumns: `1fr ${columnas.map(() => '140px').join(' ')}` }
 
   return (
-    <div className="border border-outline-variant/40 rounded-xl overflow-hidden">
-      <div className="grid gap-3 px-4 py-2 bg-surface-container text-[10px] font-bold text-outline uppercase tracking-wider" style={colsStyle}>
+    <div className="border border-outline-variant/40 rounded-xl overflow-x-auto">
+      <div className="hidden lg:grid gap-3 px-4 py-2 bg-surface-container text-[10px] font-bold text-outline uppercase tracking-wider" style={colsStyle}>
         <span>Indicador</span>
         {columnas.map(col => <span key={col.key} className="text-center">{col.label}</span>)}
       </div>
       {filas.map((fila, i) => (
-        <div key={fila.valor} className={`grid gap-3 px-4 py-3 items-center ${i % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface'}`} style={colsStyle}>
+        <div key={fila.valor} className={`flex flex-col gap-2 lg:grid lg:gap-3 px-4 py-3 lg:items-center ${i % 2 === 0 ? 'bg-surface-container-lowest' : 'bg-surface'}`} style={colsStyle}>
           <span className="text-sm font-medium text-on-surface">{fila.etiqueta}</span>
           {columnas.map(col => (
-            <CeldaInput key={col.key} col={col} value={getVal(fila.valor, col.key)} onChange={val => setVal(fila, col.key, val)} />
+            <Celda key={col.key} col={col} value={getVal(fila.valor, col.key)} onChange={val => setVal(fila, col.key, val)} />
           ))}
         </div>
       ))}
@@ -139,22 +149,22 @@ function TabladinamicaComp({ pregunta, currentAnswer, onChange }) {
   const colsStyle = { gridTemplateColumns: `${columnas.map(() => '1fr').join(' ')} 36px` }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 overflow-x-auto">
       {columnas.length > 0 && (
-        <div className="hidden sm:grid gap-3 px-3 text-[10px] font-bold text-outline uppercase tracking-wider" style={colsStyle}>
+        <div className="hidden lg:grid gap-3 px-3 text-[10px] font-bold text-outline uppercase tracking-wider" style={colsStyle}>
           {columnas.map(col => <span key={col.key}>{col.label}</span>)}
           <span></span>
         </div>
       )}
 
       {/* Fila nueva */}
-      <div className="grid gap-2 items-center bg-surface-container p-3 rounded-xl border border-outline-variant/30" style={colsStyle}>
+      <div className="flex flex-col gap-2 lg:grid lg:items-center bg-surface-container p-3 rounded-xl border border-outline-variant/30" style={colsStyle}>
         {columnas.map(col => (
-          <CeldaInput key={col.key} col={col} value={newRow[col.key]}
+          <Celda key={col.key} col={col} value={newRow[col.key]}
             onChange={val => setNewRow(prev => ({ ...prev, [col.key]: val }))} />
         ))}
         <button type="button" onClick={handleAdd}
-          className="w-9 h-9 flex items-center justify-center bg-primary text-on-primary rounded-lg border-none cursor-pointer hover:opacity-90"
+          className="w-full lg:w-9 h-9 flex items-center justify-center bg-primary text-on-primary rounded-lg border-none cursor-pointer hover:opacity-90"
           title="Agregar fila"
         >
           <span className="material-symbols-outlined text-[20px]">add</span>
@@ -163,12 +173,12 @@ function TabladinamicaComp({ pregunta, currentAnswer, onChange }) {
 
       {/* Filas existentes */}
       {rows.map((row, index) => (
-        <div key={index} className="grid gap-2 items-center bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/30" style={colsStyle}>
+        <div key={index} className="flex flex-col gap-2 lg:grid lg:items-center bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/30" style={colsStyle}>
           {columnas.map(col => (
-            <CeldaInput key={col.key} col={col} value={row[col.key]} onChange={val => handleUpdate(index, col.key, val)} />
+            <Celda key={col.key} col={col} value={row[col.key]} onChange={val => handleUpdate(index, col.key, val)} />
           ))}
           <button type="button" onClick={() => handleDelete(index)}
-            className="w-9 h-9 flex items-center justify-center rounded-lg text-error hover:bg-error-container border-none bg-transparent cursor-pointer"
+            className="self-end w-9 h-9 flex items-center justify-center rounded-lg text-error hover:bg-error-container border-none bg-transparent cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">delete</span>
           </button>
@@ -227,8 +237,8 @@ function TablaGrupos({ pregunta, currentAnswer, onChange }) {
       </div>
 
       {rows.map((row, index) => (
-        <div key={row.grupo} className="grid grid-cols-[1fr_auto_auto_auto] sm:grid-cols-[1fr_180px_110px_36px] gap-3 items-center bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/30">
-          <p className="font-semibold text-sm text-on-surface">{row.etiqueta}</p>
+        <div key={row.grupo} className="flex flex-wrap sm:grid sm:grid-cols-[1fr_180px_110px_36px] gap-3 items-center bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/30">
+          <p className="basis-full font-semibold text-sm text-on-surface">{row.etiqueta}</p>
           <div className="flex gap-1 justify-center">
             {[['si','Sí'],['no','No'],['ns','Ns/Nc']].map(([val, label]) => (
               <button key={val} type="button"
@@ -242,7 +252,7 @@ function TablaGrupos({ pregunta, currentAnswer, onChange }) {
           <input type="number" min="0" placeholder="—" value={row.cantidad ?? ''}
             onChange={e => handleUpdate(index, 'cantidad', e.target.value)}
             disabled={row.tiene_dato !== 'si'}
-            className="w-full h-9 px-3 text-center bg-surface rounded-lg border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-24 sm:w-full h-9 px-3 text-center bg-surface rounded-lg border border-outline-variant text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-40 disabled:cursor-not-allowed"
           />
           <button type="button" onClick={() => onChange(pregunta.id, 'valor_array', rows.filter((_, i) => i !== index))}
             className="w-9 h-9 flex items-center justify-center rounded-lg text-error hover:bg-error-container border-none bg-transparent cursor-pointer"

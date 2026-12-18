@@ -1,6 +1,7 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { NOMBRE_APP, BAJADA_APP, SIGLA_APP } from '../lib/marca'
 
 export default function SlideBar({ isOpen, onClose }) {
   const navigate = useNavigate()
@@ -60,6 +61,13 @@ export default function SlideBar({ isOpen, onClose }) {
       path: '/admin/lineas-tematicas',
       adminOnly: true,
       desc: 'Catálogo de líneas'
+    },
+    {
+      name: 'Indicadores',
+      icon: 'monitoring',
+      path: '/admin/indicadores',
+      adminOnly: true,
+      desc: 'Catálogo e informes'
     }
   ]
 
@@ -81,11 +89,11 @@ export default function SlideBar({ isOpen, onClose }) {
       <div className="px-6 mb-8 flex flex-col gap-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary font-bold">
-            MG
+            {SIGLA_APP}
           </div>
           <div>
-            <h2 className="font-headline-md text-[18px] text-primary font-bold leading-tight">Municipal</h2>
-            <p className="font-label-sm text-label-sm text-outline">Guardian System</p>
+            <h2 className="font-headline-md text-[18px] text-primary font-bold leading-tight">{NOMBRE_APP}</h2>
+            <p className="font-label-sm text-label-sm text-outline">{BAJADA_APP}</p>
           </div>
         </div>
 

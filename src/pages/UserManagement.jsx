@@ -64,8 +64,12 @@ export default function UserManagement() {
     }
   }, [authLoading, isAdmin])
 
-  const handleToggleRole = async (userId, currentRole) => {
+  const handleToggleRole = async (userId, currentRole, nombre) => {
     const newRole = currentRole === 'admin' ? 'tecnico_municipal' : 'admin'
+    const aviso = newRole === 'admin'
+      ? `¿Hacer administrador a ${nombre}?\nVa a tener acceso a todos los municipios y a la configuración del sistema.`
+      : `¿Pasar a ${nombre} a técnico municipal?\nDeja de tener acceso global: solo verá los municipios que tenga asignados.`
+    if (!window.confirm(aviso)) return
     try {
       const { error: updateErr } = await supabase
         .from('profiles')
@@ -618,7 +622,7 @@ export default function UserManagement() {
                         {/* Actions Toggle Role */}
                         <td className="p-4 text-center">
                           <button
-                            onClick={() => handleToggleRole(item.id, item.role)}
+                            onClick={() => handleToggleRole(item.id, item.role, item.full_name || item.email)}
                             className="inline-flex items-center gap-1.5 bg-surface-container-high hover:bg-primary hover:text-on-primary text-on-surface-variant font-semibold text-xs px-3.5 py-2 rounded-xl transition-all cursor-pointer border-none"
                           >
                             <span className="material-symbols-outlined text-sm">swap_horiz</span>

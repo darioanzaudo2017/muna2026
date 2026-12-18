@@ -3,6 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VisorAdjunto from '../components/VisorAdjunto'
 
+const ESTADOS_ACCION = { no_iniciada: 'No iniciada', en_ejecucion: 'En ejecución', completada: 'Completada', suspendida: 'Suspendida', cancelada: 'Cancelada' }
+
 export default function PlanDeAccionResumen() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -187,7 +189,7 @@ export default function PlanDeAccionResumen() {
               {action.type || 'sin tipo'}
             </span>
             <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-surface-container-high text-on-surface-variant">
-              {action.estado || 'sin estado'}
+              {ESTADOS_ACCION[action.estado] ?? action.estado ?? 'sin estado'}
             </span>
           </div>
 

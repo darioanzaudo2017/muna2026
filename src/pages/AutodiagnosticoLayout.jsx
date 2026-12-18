@@ -114,7 +114,7 @@ export default function AutodiagnosticoLayout() {
     if (q.tipo === 'opcion') {
       return typeof ans.valor_texto === 'string' && ans.valor_texto.trim() !== ''
     }
-    if (q.tipo === 'array') {
+    if (q.tipo === 'array' || q.tipo === 'tabla') {
       return Array.isArray(ans.valor_array) && ans.valor_array.length > 0
     }
     return false
@@ -129,9 +129,9 @@ export default function AutodiagnosticoLayout() {
   const getSectionState = (sectionId) => {
     const secQuestions = preguntas.filter(p => p.id_seccion === sectionId)
     if (secQuestions.length === 0) return 'no_disponible'
-    const hasAnswers = secQuestions.some(q => isQuestionAnswered(q, respuestas[q.id]))
-    if (hasAnswers) return 'completa'
-    return 'sin_empezar'
+    const respondidas = secQuestions.filter(q => isQuestionAnswered(q, respuestas[q.id])).length
+    if (respondidas === secQuestions.length) return 'completa'
+    return respondidas > 0 ? 'en_proceso' : 'sin_empezar'
   }
 
   // Guarda una respuesta individual en Supabase (upsert por id_autodiagnostico + id_pregunta)
@@ -273,6 +273,9 @@ export default function AutodiagnosticoLayout() {
       return
     }
 
+    const sinResponder = preguntas.length - preguntas.filter(q => isQuestionAnswered(q, respuestas[q.id])).length
+    if (sinResponder > 0 && !window.confirm(`Quedan ${sinResponder} de ${preguntas.length} preguntas sin responder. ¿Marcar el autodiagnóstico como completo igual?`)) return
+
     await supabase
       .from('autodiagnosticos')
       .update({ estado: 'completo' })
@@ -399,9 +402,11 @@ export default function AutodiagnosticoLayout() {
           </button>
 
           {estado === 'completo' ? (
-            <span className="bg-[#d1fae5] text-[#065f46] text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full flex items-center gap-xs border border-[#a7f3d0]">
-              <span className="material-symbols-outlined text-[16px]">verified</span>
-              Completo
+            <span title={answeredCount === preguntas.length ? 'Completo' : 'Completo con faltantes'} className={`text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full flex items-center gap-xs border ${
+              answeredCount === preguntas.length ? 'bg-[#d1fae5] text-[#065f46] border-[#a7f3d0]' : 'bg-amber-100 text-amber-800 border-amber-200'
+            }`}>
+              <span className="material-symbols-outlined text-[16px]">{answeredCount === preguntas.length ? 'verified' : 'error'}</span>
+              <span className="hidden md:inline">{answeredCount === preguntas.length ? 'Completo' : 'Completo con faltantes'}</span>
             </span>
           ) : (
             <button
@@ -502,6 +507,9 @@ export default function AutodiagnosticoLayout() {
               } else if (secState === 'completa') {
                 btnClass = "bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold"
                 iconElement = <span className="material-symbols-outlined text-[20px] text-green-600 font-bold">check_circle</span>
+              } else if (secState === 'en_proceso') {
+                btnClass = "bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold"
+                iconElement = <span className="material-symbols-outlined text-[20px] text-amber-600">pending</span>
               } else {
                 btnClass = "bg-transparent text-on-surface-variant hover:bg-surface-container-high"
                 iconElement = <span className="material-symbols-outlined text-[20px] text-outline">{sec.icon || 'circle'}</span>
@@ -535,7 +543,7 @@ export default function AutodiagnosticoLayout() {
         </aside>
 
         {/* Center Panel Container */}
-        <div className="flex-grow flex flex-col min-h-full">
+        <div className="flex-grow min-w-0 flex flex-col min-h-full">
           
           {/* Main content frame */}
           <main className="flex-grow max-w-4xl mx-auto w-full p-4 md:p-8 space-y-6">

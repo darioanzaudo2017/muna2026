@@ -9,21 +9,22 @@ import PlanDeAccion from './PlanDeAccion'
 import AreaOrdenanzaPanel from '../components/AreaOrdenanza'
 import ContactosMunicipio from '../components/ContactosMunicipio'
 import { CAMPOS_CONTACTOS } from '../lib/contactosMunicipio'
+import { NOMBRE_APP } from '../lib/marca'
 
-// 12 sections template data with default icons and metrics (for Autodiagnóstico tab)
+// Íconos por orden de sección (pestaña Autodiagnóstico)
 const SECCIONES_TEMPLATE = [
-  { order: 1, name: 'Datos generales', icon: 'domain', metrics: ['Población: 45.200', 'Área: 1.600 km²'] },
-  { order: 2, name: 'Datos socioeconómicos', icon: 'analytics', metrics: ['NBI: 12.4%', 'Desempleo: 8.2%'] },
-  { order: 3, name: 'Primera infancia', icon: 'child_care', metrics: ['Centros: 12', 'Cobertura: 92%'] },
-  { order: 4, name: 'Inclusión educativa', icon: 'school', metrics: ['Escuelas: 34', 'Matrícula: 8.500'] },
-  { order: 5, name: 'Salud sexual y reproductiva', icon: 'favorite', metrics: ['Hospitales: 2', 'Asesorías: 15'] },
-  { order: 6, name: 'Entornos saludables', icon: 'forest', metrics: ['Espacios verdes: 8', 'Residuos: 95%'] },
-  { order: 7, name: 'Entornos libres de violencia', icon: 'shield', metrics: ['Denuncias: 12', 'Resueltas: 8'] },
-  { order: 8, name: 'Discapacidad', icon: 'accessible', metrics: ['Registrados: 320', 'Centros esp.: 2'] },
-  { order: 9, name: 'Medio ambiente', icon: 'public', metrics: ['Planes amb.: 2', 'Mediciones: 12'] },
-  { order: 10, name: 'Participación', icon: 'groups', metrics: ['Consejos: 1', 'Miembros NNyA: 15'] },
-  { order: 11, name: 'Articulación sector privado', icon: 'handshake', metrics: ['Empresas asoc.: 6', 'Acciones: 12'] },
-  { order: 12, name: 'Protección digital', icon: 'security', metrics: ['Zonas Wifi: 5', 'Talleres seg.: 8'] },
+  { order: 1, name: 'Datos generales', icon: 'domain' },
+  { order: 2, name: 'Datos socioeconómicos', icon: 'analytics' },
+  { order: 3, name: 'Primera infancia', icon: 'child_care' },
+  { order: 4, name: 'Inclusión educativa', icon: 'school' },
+  { order: 5, name: 'Salud sexual y reproductiva', icon: 'favorite' },
+  { order: 6, name: 'Entornos saludables', icon: 'forest' },
+  { order: 7, name: 'Entornos libres de violencia', icon: 'shield' },
+  { order: 8, name: 'Discapacidad', icon: 'accessible' },
+  { order: 9, name: 'Medio ambiente', icon: 'public' },
+  { order: 10, name: 'Participación', icon: 'groups' },
+  { order: 11, name: 'Articulación sector privado', icon: 'handshake' },
+  { order: 12, name: 'Protección digital', icon: 'security' },
 ]
 
 export default function MunicipioDashboard() {
@@ -34,6 +35,7 @@ export default function MunicipioDashboard() {
   const puedeEditarAreaOrdenanza = profile?.role === 'admin' || profile?.role === 'tecnico_municipal'
   const [areaOrdenanza, setAreaOrdenanza] = useState({ tiene_area_local: null, tiene_ordenanza: null, area_ordenanza_observacion: null, ordenanza_adjunto_url: null })
   const [contactos, setContactos] = useState(() => Object.fromEntries(CAMPOS_CONTACTOS.map(c => [c, null])))
+  const [muniCohorte, setMuniCohorte] = useState(null)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('plan') // 'auto' | 'plan' ('plan' active by default as requested)
   
@@ -51,6 +53,7 @@ export default function MunicipioDashboard() {
 
   const munId = Number(id) || 1
   const [triggerAddLine, setTriggerAddLine] = useState(0)
+  const [resumenPlan, setResumenPlan] = useState(null) // { lineas, metas } reales, los informa PlanDeAccion
 
   const [muniNombre, setMuniNombre] = useState('')
   const [cohortesList, setCohortesList] = useState([])
@@ -79,6 +82,7 @@ export default function MunicipioDashboard() {
           .maybeSingle()
         if (muniData) {
           setMuniNombre(muniData.nombre)
+          setMuniCohorte(muniData.id_cohorte)
           setAreaOrdenanza({
             tiene_area_local: muniData.tiene_area_local,
             tiene_ordenanza: muniData.tiene_ordenanza,
@@ -288,13 +292,18 @@ export default function MunicipioDashboard() {
       order: sec.orden,
       name: sec.nombre, // Real name from secciones table
       icon: sec.icon || tmpl?.icon || 'domain',
-      metrics: tmpl?.metrics || [],
       progress: prog,
       status: statusText,
       statusClass: statusClass,
       isInactive: isInactive
     }
   })
+
+  // Al cambiar de pestaña se olvida el pedido de línea nueva; si no, el plan reabre la ventana al volver
+  const cambiarTab = (tab) => {
+    setTriggerAddLine(0)
+    setActiveTab(tab)
+  }
 
   const toggleAccordion = (lineKey) => {
     setOpenAccordions(prev => ({
@@ -336,6 +345,14 @@ export default function MunicipioDashboard() {
     setIsDrawerOpen(false)
   }
 
+  // El estado guardado es lo que declaró el usuario: si quedan preguntas sin responder se aclara
+  const estadoMostrado = currentStatus === 'Completado' && currentProgress < 100
+    ? 'Completado con faltantes'
+    : currentStatus === 'Pendiente' && currentProgress > 0 ? 'En Proceso' : currentStatus
+
+  const iniciales = (profile?.full_name || profile?.email || '')
+    .split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('')
+
   if (dashboardLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -358,41 +375,12 @@ export default function MunicipioDashboard() {
           >
             menu
           </button>
-          <span className="font-headline-md text-headline-md font-bold text-primary">NNyA Protección Municipal</span>
-        </div>
-        
-        <div className="hidden md:flex items-center gap-6">
-          <button 
-            onClick={() => navigate('/')}
-            className="flex items-center gap-1 text-on-surface-variant hover:bg-surface-container transition-colors px-2 py-1 rounded-xl border-none bg-transparent cursor-pointer font-label-md text-label-md"
-          >
-            <span className="material-symbols-outlined">dashboard</span>
-            <span>Tablero Principal</span>
-          </button>
-          
-          <button 
-            onClick={() => navigate('/')}
-            className="flex items-center gap-1 text-primary font-bold border-b-2 border-primary py-1 bg-transparent border-none cursor-pointer font-label-md text-label-md"
-          >
-            <span className="material-symbols-outlined">account_tree</span>
-            <span>Líneas Estratégicas</span>
-          </button>
-          
-          <button className="flex items-center gap-1 text-on-surface-variant hover:bg-surface-container transition-colors px-2 py-1 rounded-xl border-none bg-transparent cursor-pointer font-label-md text-label-md">
-            <span className="material-symbols-outlined">supervised_user_circle</span>
-            <span>Gestión de Casos</span>
-          </button>
+          <span className="font-headline-md text-headline-md font-bold text-primary">{NOMBRE_APP}</span>
         </div>
         
         <div className="flex items-center gap-3">
-          <button className="material-symbols-outlined text-on-surface-variant hover:bg-surface-container p-2 rounded-full transition-colors border-none bg-transparent cursor-pointer">
-            notifications
-          </button>
-          <button className="material-symbols-outlined text-on-surface-variant hover:bg-surface-container p-2 rounded-full transition-colors border-none bg-transparent cursor-pointer">
-            help
-          </button>
-          <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-bold text-sm">
-            GA
+          <div title={profile?.full_name || profile?.email} className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-bold text-sm">
+            {iniciales}
           </div>
         </div>
       </header>
@@ -408,54 +396,49 @@ export default function MunicipioDashboard() {
               <span>/</span>
               <span className="text-primary font-bold">{muni.nombre}</span>
             </nav>
-            <h1 className="font-display text-display text-on-surface">Plan de Acción — {muni.nombre}</h1>
+            <h1 className="font-display text-display text-on-surface">{muni.nombre}</h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant">
               {cohortesList.find(c => c.id_cohorte === selectedCohorteId)?.nombre || 'Ciclo Operativo'}
             </p>
           </div>
           
-          <button 
-            onClick={() => {
-              if (activeTab !== 'plan') {
-                setActiveTab('plan')
-              }
-              setTriggerAddLine(prev => prev + 1)
-            }}
-            className="bg-primary text-on-primary font-bold px-lg h-12 rounded-full flex items-center gap-2 shadow-sm active:scale-95 transition-all border-none cursor-pointer"
-          >
-            <span className="material-symbols-outlined">add</span>
-            Nueva línea temática
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {muniCohorte === 2 && [['indicadores', 'monitoring', 'Indicadores'], ['informe', 'summarize', 'Informe']].map(([ruta, icono, texto]) => (
+              <button
+                key={ruta}
+                type="button"
+                onClick={() => navigate(`/municipio/${munId}/${ruta}`)}
+                className="flex items-center gap-2 px-5 h-12 rounded-full bg-surface-container-high text-primary font-bold text-label-md border-none cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">{icono}</span>
+                {texto}
+              </button>
+            ))}
+            {activeTab === 'plan' && (
+              <button
+                onClick={() => setTriggerAddLine(prev => prev + 1)}
+                className="bg-primary text-on-primary font-bold px-lg h-12 rounded-full flex items-center gap-2 shadow-sm active:scale-95 transition-all border-none cursor-pointer"
+              >
+                <span className="material-symbols-outlined">add</span>
+                Nueva línea temática
+              </button>
+            )}
+          </div>
         </section>
-
-        <AreaOrdenanzaPanel
-          idMunicipio={munId}
-          datos={areaOrdenanza}
-          puedeEditar={puedeEditarAreaOrdenanza}
-          onGuardado={setAreaOrdenanza}
-        />
-
-        <ContactosMunicipio
-          idMunicipio={munId}
-          datos={contactos}
-          puedeEditar={puedeEditarAreaOrdenanza}
-          onGuardado={setContactos}
-        />
 
         {/* Metrics Grid */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-xl">
           <div className="bg-surface-container-lowest p-md rounded-2xl shadow-sm border-l-4 border-primary">
-            <span className="text-label-sm text-outline uppercase tracking-wider block">Líneas activas</span>
+            <span className="text-label-sm text-outline uppercase tracking-wider block">Líneas temáticas</span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-headline-lg font-bold">5</span>
-              <span className="text-secondary font-bold text-label-sm">+1 este mes</span>
+              <span className="text-headline-lg font-bold">{resumenPlan?.lineas ?? '—'}</span>
             </div>
           </div>
           
           <div className="bg-surface-container-lowest p-md rounded-2xl shadow-sm border-l-4 border-secondary">
             <span className="text-label-sm text-outline uppercase tracking-wider block">Metas</span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-headline-lg font-bold">12</span>
+              <span className="text-headline-lg font-bold">{resumenPlan?.metas ?? '—'}</span>
               <span className="text-label-sm text-on-surface-variant font-medium">Estratégicas</span>
             </div>
           </div>
@@ -464,10 +447,10 @@ export default function MunicipioDashboard() {
             <span className="text-label-sm text-outline uppercase tracking-wider block">Estado autodiag.</span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className={`text-label-md font-bold px-2 py-1 rounded-full ${
-                currentStatus === 'Completado' ? 'bg-[#d1fae5] text-[#065f46]' :
-                currentStatus === 'En Proceso' ? 'bg-amber-100 text-amber-800' :
-                'bg-surface-container text-outline'
-              }`}>{currentStatus}</span>
+                estadoMostrado === 'Completado' ? 'bg-[#d1fae5] text-[#065f46]' :
+                estadoMostrado === 'Pendiente' ? 'bg-surface-container text-outline' :
+                'bg-amber-100 text-amber-800'
+              }`}>{estadoMostrado}</span>
             </div>
           </div>
           
@@ -510,27 +493,55 @@ export default function MunicipioDashboard() {
         )}
 
         {/* Tabs */}
-        <div className="flex border-b border-outline-variant mb-lg">
+        <div className="flex overflow-x-auto border-b border-outline-variant mb-lg">
           <button 
-            onClick={() => setActiveTab('auto')}
-            className={`px-8 py-4 font-headline-md text-headline-md flex items-center gap-2 transition-all cursor-pointer border-none bg-transparent ${
+            onClick={() => cambiarTab('auto')}
+            className={`px-3 sm:px-8 py-4 shrink-0 font-headline-md text-[15px] sm:text-headline-md flex items-center gap-2 transition-all cursor-pointer border-none bg-transparent ${
               activeTab === 'auto' ? 'active-tab' : 'text-on-surface-variant font-medium'
             }`}
           >
-            <span className="material-symbols-outlined">fact_check</span>
+            <span className="material-symbols-outlined !hidden sm:!inline">fact_check</span>
             Autodiagnóstico
           </button>
           
           <button 
-            onClick={() => setActiveTab('plan')}
-            className={`px-8 py-4 font-headline-md text-headline-md flex items-center gap-2 transition-all cursor-pointer border-none bg-transparent ${
+            onClick={() => cambiarTab('plan')}
+            className={`px-3 sm:px-8 py-4 shrink-0 font-headline-md text-[15px] sm:text-headline-md flex items-center gap-2 transition-all cursor-pointer border-none bg-transparent ${
               activeTab === 'plan' ? 'active-tab' : 'text-on-surface-variant font-medium'
             }`}
           >
-            <span className="material-symbols-outlined">assignment</span>
+            <span className="material-symbols-outlined !hidden sm:!inline">assignment</span>
             Plan de Acción
           </button>
+
+          <button 
+            onClick={() => cambiarTab('datos')}
+            className={`px-3 sm:px-8 py-4 shrink-0 font-headline-md text-[15px] sm:text-headline-md flex items-center gap-2 transition-all cursor-pointer border-none bg-transparent shrink-0 ${
+              activeTab === 'datos' ? 'active-tab' : 'text-on-surface-variant font-medium'
+            }`}
+          >
+            <span className="material-symbols-outlined !hidden sm:!inline">contact_page</span>
+            Datos
+          </button>
         </div>
+
+        {activeTab === 'datos' && (
+          <div className="animate-fade-in">
+            <AreaOrdenanzaPanel
+              idMunicipio={munId}
+              datos={areaOrdenanza}
+              puedeEditar={puedeEditarAreaOrdenanza}
+              onGuardado={setAreaOrdenanza}
+            />
+
+            <ContactosMunicipio
+              idMunicipio={munId}
+              datos={contactos}
+              puedeEditar={puedeEditarAreaOrdenanza}
+              onGuardado={setContactos}
+            />
+          </div>
+        )}
 
         {/* Tab Content: Autodiagnóstico */}
         {activeTab === 'auto' && (
@@ -612,18 +623,6 @@ export default function MunicipioDashboard() {
                       {cat.name}
                     </h3>
                     
-                    <div className="space-y-1 mb-6">
-                      {cat.metrics.map((m, idx) => (
-                        <p key={idx} className={`text-label-md flex items-center gap-1.5 ${
-                          cat.isInactive ? 'text-outline/40' : 'text-on-surface-variant'
-                        }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full inline-block ${
-                            cat.isInactive ? 'bg-outline-variant/40' : 'bg-outline'
-                          }`}></span>
-                          {m}
-                        </p>
-                      ))}
-                    </div>
                   </div>
                   
                   <div className="mt-auto">
@@ -676,6 +675,7 @@ export default function MunicipioDashboard() {
             idMunicipio={munId}
             idCohorte={selectedCohorteId}
             triggerAddLine={triggerAddLine}
+            onResumen={setResumenPlan}
           />
         )}
       </main>
@@ -690,21 +690,13 @@ export default function MunicipioDashboard() {
           <span className="text-[10px] font-bold">Panel</span>
         </button>
         <button 
-          onClick={() => setActiveTab('plan')}
+          onClick={() => cambiarTab('plan')}
           className={`flex flex-col items-center gap-1 border-none bg-transparent cursor-pointer ${
             activeTab === 'plan' ? 'text-primary' : 'text-on-surface-variant'
           }`}
         >
           <span className="material-symbols-outlined">account_tree</span>
           <span className="text-[10px]">Líneas</span>
-        </button>
-        <button className="flex flex-col items-center gap-1 text-on-surface-variant border-none bg-transparent cursor-pointer">
-          <span className="material-symbols-outlined">supervised_user_circle</span>
-          <span className="text-[10px]">Casos</span>
-        </button>
-        <button className="flex flex-col items-center gap-1 text-on-surface-variant border-none bg-transparent cursor-pointer">
-          <span className="material-symbols-outlined">settings</span>
-          <span className="text-[10px]">Ajustes</span>
         </button>
       </nav>
 

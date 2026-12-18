@@ -1,17 +1,32 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import ListaIndicadores from '../components/ListaIndicadores'
+import { lineasDe, traerTodo } from '../lib/indicadores'
 import { supabase } from '../lib/supabase'
 import VisorAdjunto from '../components/VisorAdjunto'
 import { useAuth } from '../context/AuthContext'
+
+// Verde: cubierto. Naranja: falta algo. Lleva ícono y texto para no depender solo del color
+function EstadoLinea({ listo, texto }) {
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${listo ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[#ffedd5] text-[#c2410c]'}`}>
+      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{listo ? 'check_circle' : 'pending'}</span>
+      {texto}
+    </span>
+  )
+}
 
 export default function PlanDeAccion({
   isDashboardTab = false,
   idMunicipio: idMunicipioProp,
   idCohorte: idCohorteProp,
   triggerAddLine = 0,
-  triggerAddAction = 0
+  triggerAddAction = 0,
+  onResumen
 }) {
   const { id: idUrl } = useParams()
+  const [pestanaLinea, setPestanaLinea] = useState({}) // 'indicadores' por línea; sin valor, iniciativas
+  const [resumenIndicadores, setResumenIndicadores] = useState({}) // { idlinea: { con, total, revisar } }
   const navigate = useNavigate()
   const idMunicipio = idMunicipioProp || Number(idUrl) || 1
 
@@ -126,12 +141,41 @@ export default function PlanDeAccion({
     fetchAllData()
   }, [fetchAllData])
 
+  // Cuántos indicadores tiene cada línea y cuántos ya tienen dato (solo Cohorte 2026)
+  const cargarResumenIndicadores = useCallback(async () => {
+    const delMunicipio = lines.filter(l => l.id_cohorte === 2)
+    if (!delMunicipio.length) return
+    try {
+      const [indicadores, ejeLineas, mediciones] = await Promise.all([
+        traerTodo(() => supabase.from('indicadores').select('id, id_eje').eq('id_cohorte', 2).eq('activo', true).order('id')),
+        traerTodo(() => supabase.from('indicador_eje_lineas').select('*').order('id_eje').order('id_linea')),
+        traerTodo(() => supabase.from('indicador_mediciones').select('id_indicador, estado').eq('idmunicipio', idMunicipio).order('id')),
+      ])
+      const conDato = new Set(mediciones.map(m => m.id_indicador))
+      const observados = new Set(mediciones.filter(m => m.estado === 'observado').map(m => m.id_indicador))
+      setResumenIndicadores(Object.fromEntries(delMunicipio.map(l => {
+        const suyos = indicadores.filter(i => lineasDe(i, ejeLineas).includes(l.idlinea))
+        return [l.idlinea, { total: suyos.length, con: suyos.filter(i => conDato.has(i.id)).length,
+          revisar: suyos.filter(i => observados.has(i.id)).length }]
+      })))
+    } catch (err) {
+      console.error('Error cargando el resumen de indicadores:', err)
+    }
+  }, [lines, idMunicipio])
+
+  useEffect(() => { cargarResumenIndicadores() }, [cargarResumenIndicadores])
+
   // Triggers externos desde el Dashboard
   useEffect(() => {
     if (triggerAddLine > 0) {
       setLineModal({ open: true, data: null })
     }
   }, [triggerAddLine])
+
+  // El tablero del municipio muestra estos totales en sus tarjetas
+  useEffect(() => {
+    if (!loading) onResumen?.({ lineas: lines.length, metas: goals.length })
+  }, [loading, lines, goals, onResumen])
 
   useEffect(() => {
     if (triggerAddAction > 0) {
@@ -453,7 +497,7 @@ export default function PlanDeAccion({
         <div className="flex">
           <button
             onClick={() => setActiveTab('acciones')}
-            className={`px-8 py-4 font-headline-md text-headline-md flex items-center gap-2 border-none bg-transparent cursor-pointer transition-all ${activeTab === 'acciones' ? 'border-b-2 border-primary text-primary font-bold' : 'text-on-surface-variant font-medium'
+            className={`px-3 sm:px-8 py-4 font-headline-md text-[15px] sm:text-headline-md flex items-center gap-2 border-none bg-transparent cursor-pointer transition-all ${activeTab === 'acciones' ? 'border-b-2 border-primary text-primary font-bold' : 'text-on-surface-variant font-medium'
               }`}
           >
             <span className="material-symbols-outlined">assignment</span>
@@ -461,7 +505,7 @@ export default function PlanDeAccion({
           </button>
           <button
             onClick={() => setActiveTab('metas')}
-            className={`px-8 py-4 font-headline-md text-headline-md flex items-center gap-2 border-none bg-transparent cursor-pointer transition-all ${activeTab === 'metas' ? 'border-b-2 border-primary text-primary font-bold' : 'text-on-surface-variant font-medium'
+            className={`px-3 sm:px-8 py-4 font-headline-md text-[15px] sm:text-headline-md flex items-center gap-2 border-none bg-transparent cursor-pointer transition-all ${activeTab === 'metas' ? 'border-b-2 border-primary text-primary font-bold' : 'text-on-surface-variant font-medium'
               }`}
           >
             <span className="material-symbols-outlined">insights</span>
@@ -509,6 +553,8 @@ export default function PlanDeAccion({
               lines.map((line) => {
                 const lineActions = actions.filter(a => a.idlinea_municipio === line.id)
                 const isOpen = !!expandedLines[line.id]
+                const resumen = line.id_cohorte === 2 ? resumenIndicadores[line.idlinea] : null
+                const verIndicadores = !!resumen?.total && pestanaLinea[line.id] === 'indicadores'
 
                 return (
                   <div key={line.id} className="bg-surface-container rounded-2xl border border-outline-variant overflow-hidden shadow-custom-sm">
@@ -520,11 +566,35 @@ export default function PlanDeAccion({
                       <div className="space-y-1 flex-1 pr-md">
                         <h2 className="font-headline-md text-headline-md font-bold text-primary flex items-center gap-2">
                           <span className="material-symbols-outlined">folder</span>
-                          {line.lista_lineas_tematicas?.nombre || `Línea Temática ${line.idlinea}`}
+                          {/* El clic sube al encabezado; el botón permite abrir la línea con teclado */}
+                          <button type="button" aria-expanded={isOpen} className="bg-transparent border-none p-0 cursor-pointer text-left font-bold text-primary [font:inherit]">
+                            {line.lista_lineas_tematicas?.nombre || `Línea Temática ${line.idlinea}`}
+                          </button>
                         </h2>
                         <p className="font-body-md text-on-surface-variant italic">
                           {line.objetivo_general || 'Sin objetivo general especificado.'}
                         </p>
+                        {!isOpen && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <EstadoLinea
+                              listo={lineActions.length > 0}
+                              texto={lineActions.length === 0 ? 'Sin iniciativas'
+                                : `${lineActions.length} ${lineActions.length === 1 ? 'iniciativa' : 'iniciativas'}`}
+                            />
+                            {!!resumen?.total && (resumen.con < resumen.total || !resumen.revisar) && (
+                              <EstadoLinea
+                                listo={resumen.con === resumen.total}
+                                texto={resumen.con === resumen.total ? `Indicadores completos (${resumen.total})`
+                                  : resumen.total - resumen.con === 1 ? `Falta 1 de ${resumen.total} indicadores`
+                                    : `Faltan ${resumen.total - resumen.con} de ${resumen.total} indicadores`}
+                              />
+                            )}
+                            {!!resumen?.revisar && (
+                              <EstadoLinea listo={false}
+                                texto={`${resumen.revisar} ${resumen.revisar === 1 ? 'indicador' : 'indicadores'} para revisar`} />
+                            )}
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center gap-md">
                         <button
@@ -537,9 +607,6 @@ export default function PlanDeAccion({
                         >
                           <span className="material-symbols-outlined text-[20px]">edit</span>
                         </button>
-                        <span className="bg-surface-container-highest px-3 py-1 rounded-full font-label-md text-label-sm">
-                          {lineActions.length} {lineActions.length === 1 ? 'acción' : 'acciones'}
-                        </span>
                         <span className="material-symbols-outlined text-outline transition-transform duration-200" style={{ transform: isOpen ? 'rotate(180deg)' : 'none' }}>
                           expand_more
                         </span>
@@ -550,6 +617,30 @@ export default function PlanDeAccion({
                     {isOpen && (
                       <div className="p-lg bg-surface-container-lowest border-t border-outline-variant space-y-md">
 
+                        {!!resumen?.total && (
+                          <div role="tablist" className="flex flex-wrap gap-2 border-b border-outline-variant">
+                            {[
+                              ['iniciativas', `Iniciativas (${lineActions.length})`],
+                              ['indicadores', `Indicadores (${resumen.con} de ${resumen.total} con dato)`],
+                            ].map(([clave, texto]) => {
+                              const elegida = (clave === 'indicadores') === verIndicadores
+                              return (
+                                <button key={clave} type="button" role="tab" aria-selected={elegida}
+                                  onClick={() => setPestanaLinea(v => ({ ...v, [line.id]: clave }))}
+                                  className={`px-3 py-2 bg-transparent border-0 border-b-2 border-solid cursor-pointer font-label-md text-label-md font-bold ${
+                                    elegida ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'
+                                  }`}
+                                >
+                                  {texto}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+
+                        {verIndicadores ? (
+                          <ListaIndicadores idMunicipio={line.idmunicipio} idLinea={line.idlinea} onCambio={cargarResumenIndicadores} />
+                        ) : <>
                         {/* Botón de Alta de Acción */}
                         <div className="flex justify-end">
                           <button
@@ -688,6 +779,7 @@ export default function PlanDeAccion({
                             })}
                           </div>
                         )}
+                        </>}
                       </div>
                     )}
                   </div>

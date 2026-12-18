@@ -190,7 +190,7 @@ export default function QuestionConfig() {
       const list = cohData || []
       setCohortes(list)
 
-      const activeCoh = list.find(c => c.activa) || list[0]
+      const activeCoh = list.findLast(c => c.activa) || list.at(-1)
       const cohId = activeCoh?.id ?? null
       setSelectedCohorteId(cohId)
 

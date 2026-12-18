@@ -16,6 +16,10 @@ import AutodiagnosticoLayout from './pages/AutodiagnosticoLayout'
 import PlanDeAccion from './pages/PlanDeAccion'
 import PlanDeAccionResumen from './pages/PlanDeAccionResumen'
 import IdentidadVisual from './pages/IdentidadVisual'
+import IndicadoresConfig from './pages/IndicadoresConfig'
+import IndicadoresMunicipio from './pages/IndicadoresMunicipio'
+import IndicadoresInforme from './pages/IndicadoresInforme'
+import InformeMunicipio from './pages/InformeMunicipio'
 import { getOrCreateAutodiagnostico } from './lib/supabase'
 
 function ProtectedRoute({ children }) {
@@ -67,6 +71,10 @@ function AppRoutes() {
       <Route path="/admin/usuarios" element={<ProtectedRoute><UserManagement /></ProtectedRoute>} />
       <Route path="/admin/preguntas" element={<ProtectedRoute><QuestionConfig /></ProtectedRoute>} />
       <Route path="/admin/lineas-tematicas" element={<ProtectedRoute><LineasTematicasConfig /></ProtectedRoute>} />
+      <Route path="/admin/indicadores" element={<ProtectedRoute><IndicadoresConfig /></ProtectedRoute>} />
+      <Route path="/admin/indicadores/informe" element={<ProtectedRoute><IndicadoresInforme /></ProtectedRoute>} />
+      <Route path="/municipio/:id/informe" element={<ProtectedRoute><InformeMunicipio /></ProtectedRoute>} />
+      <Route path="/municipio/:id/indicadores" element={<ProtectedRoute><IndicadoresMunicipio /></ProtectedRoute>} />
       <Route path="/municipio/:id" element={<ProtectedRoute><MunicipioDashboard /></ProtectedRoute>} />
       <Route path="/municipio/:id/autodiagnostico/:idAutodiagnostico" element={<ProtectedRoute><AutodiagnosticoLayout /></ProtectedRoute>} />
       <Route path="/municipio/:id/seccion/:idSeccion" element={<ProtectedRoute><SeccionRedirect /></ProtectedRoute>} />

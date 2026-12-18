@@ -8,6 +8,7 @@ import { AreaOrdenanzaChips } from '../components/AreaOrdenanza'
 import { ContactosResumen } from '../components/ContactosMunicipio'
 import { CAMPOS_CONTACTOS } from '../lib/contactosMunicipio'
 import { descargarContactosCsv, descargarContactosPdf } from '../lib/exportarMunicipios'
+import { NOMBRE_APP } from '../lib/marca'
 
 // Select Sí/No/Sin dato del alta -> boolean nullable de la base
 const triestadoABool = (v) => (v === 'si' ? true : v === 'no' ? false : null)
@@ -161,14 +162,11 @@ export default function MunicipiosList() {
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary-container text-on-primary-container">
               <span className="material-symbols-outlined">location_city</span>
             </div>
-            <span className="font-headline-md text-headline-md font-bold text-primary">Municipal Care</span>
+            <span className="font-headline-md text-headline-md font-bold text-primary">{NOMBRE_APP}</span>
           </div>
         </div>
         
         <div className="flex items-center gap-md">
-          <button className="material-symbols-outlined text-primary p-2 rounded-full hover:bg-surface-variant transition-colors bg-transparent border-none cursor-pointer">
-            cloud_done
-          </button>
           <button 
             onClick={async () => {
               if (window.confirm('¿Desea cerrar sesión?')) {
@@ -197,7 +195,7 @@ export default function MunicipiosList() {
             </p>
           </div>
           
-          <div className="flex items-center gap-sm">
+          <div className="flex flex-wrap items-center gap-sm">
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline">
                 search
@@ -219,7 +217,7 @@ export default function MunicipiosList() {
                   aria-haspopup="menu"
                   aria-expanded={menuDescarga}
                   title="Descargar intendente y contactos de todos los municipios"
-                  className="bg-surface-container-high text-primary px-lg py-sm rounded-xl font-label-md text-label-md flex items-center gap-xs border-none hover:bg-primary hover:text-on-primary transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="whitespace-nowrap bg-surface-container-high text-primary px-lg py-sm rounded-xl font-label-md text-label-md flex items-center gap-xs border-none hover:bg-primary hover:text-on-primary transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[20px]">download</span>
                   Descargar contactos
@@ -251,10 +249,10 @@ export default function MunicipiosList() {
             {isAdmin && (
               <button
                 onClick={() => setShowAddModal(true)}
-                className="bg-primary text-on-primary px-lg py-sm rounded-xl font-label-md text-label-md flex items-center gap-xs hover:bg-primary-container transition-all active:scale-95 cursor-pointer"
+                className="whitespace-nowrap bg-primary text-on-primary px-lg py-sm rounded-xl font-label-md text-label-md flex items-center gap-xs hover:bg-primary-container transition-all active:scale-95 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">add</span>
-                Nuevo
+                Nuevo municipio
               </button>
             )}
           </div>
@@ -411,56 +409,8 @@ export default function MunicipiosList() {
               </button>
             </div>
           ))}
-
-          {/* Add New Card */}
-          {isAdmin && (
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="border-2 border-dashed border-outline-variant rounded-2xl flex flex-col items-center justify-center gap-md p-md bg-transparent hover:bg-surface-container-low transition-all duration-300 group h-full min-h-[300px] cursor-pointer"
-            >
-              <div className="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center group-hover:bg-primary-container transition-colors duration-300">
-                <span className="material-symbols-outlined text-outline group-hover:text-primary transition-colors duration-300" style={{ fontSize: '32px' }}>
-                  add_location_alt
-                </span>
-              </div>
-              <div className="text-center">
-                <p className="font-headline-md text-headline-md text-on-surface">Nuevo Municipio</p>
-                <p className="font-label-md text-label-md text-on-surface-variant">Configurar nueva área local</p>
-              </div>
-            </button>
-          )}
         </div>
       </main>
-
-      {/* BottomNavBar (Mobile Only) */}
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 py-2 bg-surface shadow-lg md:hidden rounded-t-xl border-t border-outline-variant">
-        <button onClick={() => navigate('/')} className="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-4 py-1 border-none cursor-pointer">
-          <span className="material-symbols-outlined">home</span>
-          <span className="font-label-sm text-label-sm">Home</span>
-        </button>
-        <a className="flex flex-col items-center justify-center text-on-surface-variant" href="#">
-          <span className="material-symbols-outlined">assignment_turned_in</span>
-          <span className="font-label-sm text-label-sm">Diagnosis</span>
-        </a>
-        <a className="flex flex-col items-center justify-center text-on-surface-variant" href="#">
-          <span className="material-symbols-outlined">map</span>
-          <span className="font-label-sm text-label-sm">Map</span>
-        </a>
-        <a className="flex flex-col items-center justify-center text-on-surface-variant" href="#">
-          <span className="material-symbols-outlined">person</span>
-          <span className="font-label-sm text-label-sm">Profile</span>
-        </a>
-      </nav>
-
-      {/* Floating Action Button */}
-      {isAdmin && (
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="fixed right-md bottom-24 md:bottom-md md:right-md w-14 h-14 bg-primary text-on-primary rounded-full shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition-transform z-40 cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[24px]">add</span>
-        </button>
-      )}
 
       {/* Add Municipality Modal */}
       {isAdmin && showAddModal && (
