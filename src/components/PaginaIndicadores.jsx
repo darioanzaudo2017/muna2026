@@ -9,13 +9,13 @@ export const BOTON_SUAVE = 'px-4 h-10 rounded-full bg-surface-container-high tex
 // Para buscar sin que importen tildes ni mayúsculas
 export const sinAcentos = (t) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-export default function PaginaIndicadores({ titulo, subtitulo, acciones, aviso, children }) {
+export default function PaginaIndicadores({ titulo, subtitulo, acciones, aviso, imprimirSinEncabezado, children }) {
   const [menu, setMenu] = useState(false)
   return (
-    <div className="min-h-screen bg-surface text-on-surface [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+    <div className="min-h-screen print:min-h-0 bg-surface print:bg-white text-on-surface [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
       <div className="print:hidden"><SlideBar isOpen={menu} onClose={() => setMenu(false)} /></div>
       <div className="md:ml-64 print:!ml-0">
-        <header className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 border-b border-outline-variant/30 bg-surface-container-lowest">
+        <header className={`flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-4 border-b border-outline-variant/30 bg-surface-container-lowest ${imprimirSinEncabezado ? 'print:hidden' : ''}`}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setMenu(true)} aria-label="Abrir menú"
               className="md:hidden p-2 rounded-xl bg-transparent border-none cursor-pointer">
@@ -28,10 +28,10 @@ export default function PaginaIndicadores({ titulo, subtitulo, acciones, aviso, 
           </div>
           <div className="flex flex-wrap gap-2">{acciones}</div>
         </header>
-        <main className="p-4 sm:p-8 space-y-4">{children}</main>
+        <main className={`p-4 sm:p-8 space-y-4 ${imprimirSinEncabezado ? 'print:!p-0' : ''}`}>{children}</main>
       </div>
       {aviso && (
-        <div role="status" className={`fixed top-4 right-4 z-[80] px-4 py-3 rounded-xl shadow-lg text-sm font-semibold ${
+        <div role="status" className={`print:hidden fixed top-4 right-4 z-[80] px-4 py-3 rounded-xl shadow-lg text-sm font-semibold ${
           aviso.tipo === 'error' ? 'bg-error-container text-on-error-container' : 'bg-primary-container text-on-primary-container'
         }`}>
           {aviso.texto}

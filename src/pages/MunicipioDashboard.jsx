@@ -403,7 +403,7 @@ export default function MunicipioDashboard() {
           </div>
           
           <div className="flex flex-wrap gap-2">
-            {muniCohorte === 2 && [['indicadores', 'monitoring', 'Indicadores'], ['informe', 'summarize', 'Informe']].map(([ruta, icono, texto]) => (
+            {muniCohorte === 2 && [['indicadores', 'monitoring', 'Indicadores'], ['informe', 'summarize', 'Informe'], ['herramientas', 'auto_awesome', 'Herramientas']].map(([ruta, icono, texto]) => (
               <button
                 key={ruta}
                 type="button"
