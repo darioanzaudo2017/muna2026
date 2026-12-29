@@ -121,3 +121,11 @@ Admin y su propio calendario con la fecha de la actividad y la descripcion.» +
 L7: el dueño del Supabase aplica los scripts SQL cuando pida el MR a `main` (no se
 aplican durante el desarrollo). `npm run build` ✓ y eslint limpio en los archivos de
 eventos tras `d8574e6`.
+
+L8 (hardening SQL): revisión estática pedida por el usuario («y estamos seguros que ese
+sql va correr sin errores?»): `agente_actividades.idmunicipio` pasa a `bigint` (mismo
+tipo que las FK de `herramientas_informes.sql` / `indicadores_estructura.sql` a
+`municipios(id)`); `is_admin()` calificado como `public.is_admin()` (igual que los
+scripts existentes); se agregan `revoke all ... from anon, authenticated` + `grant` a
+`authenticated` en las 9 tablas, siguiendo `indicadores_estructura.sql`. No se ejecutó
+contra el Supabase real: lo aplica el dueño del Supabase en el MR a `main`.

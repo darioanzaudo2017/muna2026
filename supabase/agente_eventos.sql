@@ -49,16 +49,26 @@ create policy "agente_evento_campos_select" on public.agente_evento_campos
 
 drop policy if exists "agente_evento_campos_admin" on public.agente_evento_campos;
 create policy "agente_evento_campos_admin" on public.agente_evento_campos
-  for all to authenticated using (is_admin()) with check (is_admin());
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "agente_eventos_owner" on public.agente_eventos;
 create policy "agente_eventos_owner" on public.agente_eventos
   for all to authenticated
-  using (id_usuario = auth.uid() or is_admin())
-  with check (id_usuario = auth.uid() or is_admin());
+  using (id_usuario = auth.uid() or public.is_admin())
+  with check (id_usuario = auth.uid() or public.is_admin());
 
 drop policy if exists "agente_evento_valores_owner" on public.agente_evento_valores;
 create policy "agente_evento_valores_owner" on public.agente_evento_valores
   for all to authenticated
   using (exists (select 1 from public.agente_eventos e where e.id = id_evento))
   with check (exists (select 1 from public.agente_eventos e where e.id = id_evento));
+
+-- ------------------------------------------------------------
+-- Permisos: sin acceso anónimo; autenticados operan y la RLS restringe por dueño/admin
+-- ------------------------------------------------------------
+revoke all on public.agente_eventos, public.agente_evento_campos, public.agente_evento_valores
+  from anon, authenticated;
+
+grant select, insert, update, delete on
+  public.agente_eventos, public.agente_evento_campos, public.agente_evento_valores
+  to authenticated;

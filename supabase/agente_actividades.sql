@@ -37,7 +37,7 @@ create table if not exists public.agente_actividades (
   tipo text not null default 'otro',
   fecha_inicio date,
   fecha_fin date,
-  idmunicipio integer references public.municipios(id) on delete set null,
+  idmunicipio bigint references public.municipios(id) on delete set null,
   entidad_tipo text check (entidad_tipo in ('municipio', 'autodiagnostico', 'indicador', 'intervencion')),
   entidad_id text,
   entidad_label text,
@@ -92,7 +92,7 @@ create policy "agente_estados_select" on public.agente_estados
 
 drop policy if exists "agente_estados_admin" on public.agente_estados;
 create policy "agente_estados_admin" on public.agente_estados
-  for all to authenticated using (is_admin()) with check (is_admin());
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "agente_campos_select" on public.agente_campos;
 create policy "agente_campos_select" on public.agente_campos
@@ -100,14 +100,14 @@ create policy "agente_campos_select" on public.agente_campos
 
 drop policy if exists "agente_campos_admin" on public.agente_campos;
 create policy "agente_campos_admin" on public.agente_campos
-  for all to authenticated using (is_admin()) with check (is_admin());
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Actividades: cada agente las suyas; el admin ve y edita todo
 drop policy if exists "agente_actividades_owner" on public.agente_actividades;
 create policy "agente_actividades_owner" on public.agente_actividades
   for all to authenticated
-  using (id_usuario = auth.uid() or is_admin())
-  with check (id_usuario = auth.uid() or is_admin());
+  using (id_usuario = auth.uid() or public.is_admin())
+  with check (id_usuario = auth.uid() or public.is_admin());
 
 -- Hijos: visibles/editables si la actividad padre es visible para el usuario
 drop policy if exists "agente_dependencias_owner" on public.agente_dependencias;
@@ -132,6 +132,18 @@ create policy "agente_adjuntos_owner" on public.agente_adjuntos
   with check (exists (select 1 from public.agente_actividades a where a.id = id_actividad));
 
 -- ------------------------------------------------------------
+-- Permisos: sin acceso anónimo; autenticados operan y la RLS restringe por dueño/admin
+-- ------------------------------------------------------------
+revoke all on public.agente_estados, public.agente_campos, public.agente_actividades,
+  public.agente_dependencias, public.agente_valores, public.agente_adjuntos
+  from anon, authenticated;
+
+grant select, insert, update, delete on
+  public.agente_estados, public.agente_campos, public.agente_actividades,
+  public.agente_dependencias, public.agente_valores, public.agente_adjuntos
+  to authenticated;
+
+-- ------------------------------------------------------------
 -- Bucket privado 'agentes'
 -- Path: {id_usuario}/{id_actividad}/{archivo}
 -- ------------------------------------------------------------
@@ -142,23 +154,23 @@ on conflict (id) do nothing;
 drop policy if exists "agentes_objects_select" on storage.objects;
 create policy "agentes_objects_select" on storage.objects
   for select to authenticated
-  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or is_admin()));
+  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or public.is_admin()));
 
 drop policy if exists "agentes_objects_insert" on storage.objects;
 create policy "agentes_objects_insert" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or is_admin()));
+  with check (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or public.is_admin()));
 
 drop policy if exists "agentes_objects_update" on storage.objects;
 create policy "agentes_objects_update" on storage.objects
   for update to authenticated
-  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or is_admin()))
-  with check (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or is_admin()));
+  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or public.is_admin()))
+  with check (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or public.is_admin()));
 
 drop policy if exists "agentes_objects_delete" on storage.objects;
 create policy "agentes_objects_delete" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or is_admin()));
+  using (bucket_id = 'agentes' and (split_part(name, '/', 1) = auth.uid()::text or public.is_admin()));
 
 -- ------------------------------------------------------------
 -- Seed inicial de estados (solo si el catálogo está vacío)
