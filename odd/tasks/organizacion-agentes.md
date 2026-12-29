@@ -55,12 +55,12 @@ push ni merge.
 
 | ID | Specs | Ruta | Commit | Estado |
 |---|---|---|---|---|
-| T1 | S1-S4, S8, S9 | SQL `supabase/agente_actividades.sql` | — | pendiente |
-| T2 | S4, S5, S7, S8 | `src/lib/agentes.js` | — | pendiente |
-| T3 | S3, S7, S9 | `/admin/agentes` → `AgentesConfig.jsx` | — | pendiente |
-| T4 | S1-S4, S7, S8, S9 | `/actividades` → `Actividades.jsx` | — | pendiente |
-| T5 | S5 | `src/components/GanttActividades.jsx` | — | pendiente |
-| T6 | S6 | `src/components/CalendarioActividades.jsx` | — | pendiente |
+| T1 | S1-S4, S8, S9 | SQL `supabase/agente_actividades.sql` | `fc14a82` | hecho |
+| T2 | S4, S5, S7, S8 | `src/lib/agentes.js` | `008d696` | hecho |
+| T3 | S3, S7, S9 | `/admin/agentes` → `AgentesConfig.jsx` | `008d696` | hecho |
+| T4 | S1-S4, S7, S8, S9 | `/actividades` → `Actividades.jsx` + `ActividadModal.jsx` | `f2072f3` | hecho |
+| T5 | S5 | `src/components/GanttActividades.jsx` | `f2072f3` | hecho |
+| T6 | S6 | `src/components/CalendarioActividades.jsx` | `f2072f3` | hecho |
 
 ## Log
 
@@ -84,3 +84,11 @@ actividad»; Visibilidad → «Cada agente lo suyo; admin ve todo».
 L4: rama `feat/organizacion-agentes` creada desde `main` (tras pull a `f3eea8e`) antes
 de este documento. Mirror de memoria (Engram) no disponible en la sesión: sin tools
 `mem_*`.
+
+L5 (verificación): `npm run build` ✓; `eslint` sin errores en los archivos nuevos
+(baseline del repo: 67 errores preexistentes, incluidos 2 de `SlideBar.jsx` ajenos a
+este cambio). Sin verificación funcional contra Supabase: el script
+`supabase/agente_actividades.sql` queda pendiente de aplicar en el SQL editor; la
+página `/actividades` y `/admin/agentes` requieren login real. `git config user.name`
+/`user.email` se setearon a nivel local del repo (identidad de los commits previos)
+porque no había identidad configurada.
