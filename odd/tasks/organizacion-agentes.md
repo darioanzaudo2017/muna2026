@@ -51,6 +51,22 @@ todo y es el único que escribe los catálogos `agente_estados` y `agente_campos
 S10 — Rama nueva. «armarlo en otra rama». Trabajo en `feat/organizacion-agentes`; sin
 push ni merge.
 
+S11 — Eventos como tema aparte dentro del módulo. «los eventos se pongan como un modal
+mas dentro del modulo de actividades por que eso es un tema aparte». Entidad propia
+`agente_eventos` (título, fecha, descripción) con valores en `agente_evento_valores`;
+el tablero y el Gantt siguen mostrando solo actividades.
+
+S12 — Formulario de eventos configurable por admin. «y deberia tener su formulario
+propio modificable por el Admin». Definiciones en `agente_evento_campos` (mismos
+tipos que las actividades: texto, numero, fecha, opcion, boolean, checklist),
+editables por admin en `/admin/agentes` (tab "Campos de eventos").
+
+S13 — Calendario propio de eventos. «y su propio calendario con la fecha de la
+actividad y la descripcion.» Tab "Eventos" dentro de `/actividades` con calendario
+mensual propio y listado del mes (fecha, título, descripción); alta/edición según
+«Tab propio + click en el día» (click en un día crea el evento con esa fecha, click en
+un evento lo edita) y visibilidad «Solo en el calendario».
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit | Estado |
@@ -61,6 +77,9 @@ push ni merge.
 | T4 | S1-S4, S7, S8, S9 | `/actividades` → `Actividades.jsx` + `ActividadModal.jsx` | `f2072f3` | hecho |
 | T5 | S5 | `src/components/GanttActividades.jsx` | `f2072f3` | hecho |
 | T6 | S6 | `src/components/CalendarioActividades.jsx` | `f2072f3` | hecho |
+| T7 | S11, S13 | SQL `supabase/agente_eventos.sql` | `d8574e6` | hecho |
+| T8 | S11, S12 | `EventoModal.jsx`, `CalendarioEventos.jsx`, `CampoPersonalizadoInput.jsx` (refactor `ActividadModal`) | `d8574e6` | hecho |
+| T9 | S12, S13 | tab "Campos de eventos" en `/admin/agentes` + tab "Eventos" en `/actividades` | `d8574e6` | hecho |
 
 ## Log
 
@@ -92,3 +111,13 @@ este cambio). Sin verificación funcional contra Supabase: el script
 página `/actividades` y `/admin/agentes` requieren login real. `git config user.name`
 /`user.email` se setearon a nivel local del repo (identidad de los commits previos)
 porque no había identidad configurada.
+
+L6 (eventos, verbatim): «Lo que deberia psara ahora es que los eventos se pongan como
+un modal mas dentro del modulo de actividades por que eso es un tema aparte. Como lo
+ves?» + respuesta propia: «y deberia tener su formulario propio modificable por el
+Admin y su propio calendario con la fecha de la actividad y la descripcion.» +
+«Tab propio + click en el día» + «Solo en el calendario».
+
+L7: el dueño del Supabase aplica los scripts SQL cuando pida el MR a `main` (no se
+aplican durante el desarrollo). `npm run build` ✓ y eslint limpio en los archivos de
+eventos tras `d8574e6`.
