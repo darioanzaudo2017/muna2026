@@ -1,0 +1,86 @@
+# Feature: Organización de actividades de agentes MUNA
+
+Rama `feat/organizacion-agentes` (desde `main`). Backlog personal por agente: tablero por
+estados configurables, Gantt con dependencias, calendario ajustable por agente, campos
+personalizados con checklist, adjuntos en bucket privado `agentes`.
+
+## Specs
+
+S1 — Agente = usuario técnico existente. «es un tecnico» / «Usuario existente con rol
+técnico municipal». No hay tabla de agentes: la actividad se asigna con `id_usuario`
+(auth uid) y se lista contra `profiles` (rol `tecnico_municipal`).
+
+S2 — Campos básicos de la actividad. «si tiene esos campos como basicos». Campos:
+título, descripción, estado, prioridad, fechas de inicio y fin, responsable, municipio,
+tipo (relevamiento / visita / informe / …).
+
+S3 — Etapas/estados configurables por admin. «hay etapas si, mas que nada estados.» /
+«Configurables por admin (catálogo)». Catálogo `agente_estados` (nombre, color, orden,
+es_final, activo) editable por admin; el agente mueve la actividad entre estados y el
+tablero muestra una columna por estado en orden.
+
+S4 — Vínculo opcional a entidades y actividades propias. «se vinculan muchas veces a
+entidades pero tambien pueden ser activades propias.» Una actividad puede no tener
+vínculo (propia), tener municipio y/o una entidad referenciada (`entidad_tipo` ∈
+municipio | autodiagnostico | indicador | intervencion, `entidad_id`, `entidad_label`).
+
+S5 — Gantt con dependencias. «El gant con dependencias». Vista Gantt: barras por
+fecha_inicio/fecha_fin y flechas de dependencia entre actividades
+(`agente_dependencias`); las dependencias se editan en el formulario de la actividad.
+
+S6 — Calendario ajustable por agente. «el calendario que sea ajustable por agente
+principalmente». Vista calendario mensual; el filtro de agente es un selector (admin:
+todos los agentes o uno; agente: el propio), y las actividades se pintan en los días
+entre inicio y fin.
+
+S7 — Formularios con checklist. «Formularios con checklist lo vamos  a hacer» /
+«Campos personalizados de la actividad». El admin define campos personalizados
+(`agente_campos`: nombre, tipo texto|numero|fecha|opcion|boolean|checklist, config,
+requerido, orden, activo); el agente los completa en el formulario de la actividad
+(valores en `agente_valores.valor` jsonb; checklist = mapa `{item: true|false}`).
+
+S8 — Adjuntos en bucket nuevo `agentes`. «Adjuntos usamos un bucket uevo de agentes».
+Bucket privado `agentes`; se guarda el path `{id_usuario}/{id_actividad}/{archivo}` en
+`agente_adjuntos`, nunca una URL pública; descarga con sesión (signed URL / download).
+
+S9 — Acceso. «En relacion al acceso es el admin configura los campos para los agentes y
+lo demas es de cada uno.» / «Cada agente lo suyo; admin ve todo». RLS: cada usuario ve y
+edita sus propias actividades, dependencias, valores y adjuntos; `is_admin()` ve y edita
+todo y es el único que escribe los catálogos `agente_estados` y `agente_campos`.
+
+S10 — Rama nueva. «armarlo en otra rama». Trabajo en `feat/organizacion-agentes`; sin
+push ni merge.
+
+## Tasks
+
+| ID | Specs | Ruta | Commit | Estado |
+|---|---|---|---|---|
+| T1 | S1-S4, S8, S9 | SQL `supabase/agente_actividades.sql` | — | pendiente |
+| T2 | S4, S5, S7, S8 | `src/lib/agentes.js` | — | pendiente |
+| T3 | S3, S7, S9 | `/admin/agentes` → `AgentesConfig.jsx` | — | pendiente |
+| T4 | S1-S4, S7, S8, S9 | `/actividades` → `Actividades.jsx` | — | pendiente |
+| T5 | S5 | `src/components/GanttActividades.jsx` | — | pendiente |
+| T6 | S6 | `src/components/CalendarioActividades.jsx` | — | pendiente |
+
+## Log
+
+L1 (pedido original, verbatim): «Necesitariamos hacer una rama nueva en la cual armar
+una especie de modulo de organizacion para actividades de los agentes de MUNA. Donde
+releven sus tareas y actividades basicamente un backlog de cada agente con algunas
+herramientas tipo diagrama gant calendario formularios adjuntos y demas. Todavia tengo
+que relevarlo bien pero la idea seria esa armarlo en otra rama.»
+
+L2 (relevamiento, verbatim): «es un tecnico, si tiene esos campos como basicos hay
+etapas si, mas que nada estados. se vinculan muchas veces a entidades pero tambien
+pueden ser activades propias. El gant con dependencias / el calendario que sea
+ajustable por agente principalmente / Formularios con checklist lo vamos  a hacer /
+Adjuntos usamos un bucket uevo de agentes / En relacion al acceso es el admin configura
+los campos para los agentes y lo demas es de cada uno.»
+
+L3 (decisiones estructuradas): Agente → «Usuario existente con rol técnico municipal»;
+Estados → «Configurables por admin (catálogo)»; Campos → «Campos personalizados de la
+actividad»; Visibilidad → «Cada agente lo suyo; admin ve todo».
+
+L4: rama `feat/organizacion-agentes` creada desde `main` (tras pull a `f3eea8e`) antes
+de este documento. Mirror de memoria (Engram) no disponible en la sesión: sin tools
+`mem_*`.
