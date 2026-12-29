@@ -22,6 +22,7 @@ import IndicadoresInforme from './pages/IndicadoresInforme'
 import InformeMunicipio from './pages/InformeMunicipio'
 import Herramientas from './pages/Herramientas'
 import AgentesConfig from './pages/AgentesConfig'
+import Actividades from './pages/Actividades'
 import { getOrCreateAutodiagnostico } from './lib/supabase'
 
 function ProtectedRoute({ children }) {
@@ -76,6 +77,7 @@ function AppRoutes() {
       <Route path="/admin/indicadores" element={<ProtectedRoute><IndicadoresConfig /></ProtectedRoute>} />
       <Route path="/admin/indicadores/informe" element={<ProtectedRoute><IndicadoresInforme /></ProtectedRoute>} />
       <Route path="/admin/agentes" element={<ProtectedRoute><AgentesConfig /></ProtectedRoute>} />
+      <Route path="/actividades" element={<ProtectedRoute><Actividades /></ProtectedRoute>} />
       <Route path="/municipio/:id/herramientas" element={<ProtectedRoute><Herramientas /></ProtectedRoute>} />
       <Route path="/municipio/:id/informe" element={<ProtectedRoute><InformeMunicipio /></ProtectedRoute>} />
       <Route path="/municipio/:id/indicadores" element={<ProtectedRoute><IndicadoresMunicipio /></ProtectedRoute>} />
