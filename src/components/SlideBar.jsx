@@ -68,6 +68,20 @@ export default function SlideBar({ isOpen, onClose }) {
       path: '/admin/indicadores',
       adminOnly: true,
       desc: 'Catálogo e informes'
+    },
+    {
+      name: 'Config. Actividades',
+      icon: 'checklist',
+      path: '/admin/agentes',
+      adminOnly: true,
+      desc: 'Estados y campos'
+    },
+    {
+      name: 'Mis Actividades',
+      icon: 'assignment',
+      path: '/actividades',
+      adminOnly: false,
+      desc: 'Backlog, Gantt y calendario'
     }
   ]
 
