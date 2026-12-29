@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -72,8 +72,6 @@ export default function AgentesConfig() {
   }
 
   const cargar = async () => {
-    setLoading(true)
-    setError(null)
     try {
       const [estadosRes, camposRes] = await Promise.all([
         supabase.from('agente_estados').select('*').order('orden').order('id'),
@@ -83,6 +81,7 @@ export default function AgentesConfig() {
       if (camposRes.error) throw camposRes.error
       setEstados(estadosRes.data || [])
       setCampos(camposRes.data || [])
+      setError(null)
     } catch (err) {
       console.error('Error cargando configuración de actividades:', err)
       setError(err.message)
@@ -92,7 +91,28 @@ export default function AgentesConfig() {
   }
 
   useEffect(() => {
-    if (!authLoading && isAdmin) cargar()
+    if (authLoading || !isAdmin) return
+    let activo = true
+    Promise.all([
+      supabase.from('agente_estados').select('*').order('orden').order('id'),
+      supabase.from('agente_campos').select('*').order('orden').order('id'),
+    ])
+      .then(([estadosRes, camposRes]) => {
+        if (!activo) return
+        if (estadosRes.error) throw estadosRes.error
+        if (camposRes.error) throw camposRes.error
+        setEstados(estadosRes.data || [])
+        setCampos(camposRes.data || [])
+        setError(null)
+        setLoading(false)
+      })
+      .catch(err => {
+        if (!activo) return
+        console.error('Error cargando configuración de actividades:', err)
+        setError(err.message)
+        setLoading(false)
+      })
+    return () => { activo = false }
   }, [authLoading, isAdmin])
 
   // ----- Estados -----
@@ -296,7 +316,7 @@ export default function AgentesConfig() {
             <div className="bg-error-container/30 border border-error/30 p-6 rounded-2xl text-center space-y-2">
               <span className="material-symbols-outlined text-error text-[36px]">error</span>
               <p className="text-sm font-bold text-on-error-container">{error}</p>
-              <button onClick={cargar} className="mt-2 px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-bold cursor-pointer">
+              <button onClick={() => { setLoading(true); cargar() }} className="mt-2 px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-bold cursor-pointer">
                 Reintentar
               </button>
             </div>

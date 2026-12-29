@@ -193,7 +193,7 @@ export async function subirAdjunto(idActividad, file) {
   const idUsuario = auth?.user?.id
   if (!idUsuario) throw new Error('Sesión no válida')
 
-  const limpio = file.name.normalize('NFD').replace(/[^\w.\-]+/g, '_')
+  const limpio = file.name.normalize('NFD').replace(/[^\w.-]+/g, '_')
   const aleatorio = crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
   const path = `${idUsuario}/${idActividad}/${aleatorio}-${limpio}`
 
