@@ -2,19 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   TIPOS_ACTIVIDAD, TIPOS_ENTIDAD, PRIORIDADES,
   crearActividad, actualizarActividad, eliminarActividad,
-  guardarValores, guardarDependencias, creaCiclo, subirAdjunto, eliminarAdjunto, abrirAdjunto,
+  campoVacio, guardarValores, guardarDependencias, creaCiclo, subirAdjunto, eliminarAdjunto, abrirAdjunto,
 } from '../lib/agentes'
 import { fechaCorta } from '../lib/indicadores'
-
-const estaVacio = (campo, valor) => {
-  if (valor === undefined || valor === null || valor === '') return true
-  if (campo.tipo === 'texto') return typeof valor === 'string' && valor.trim() === ''
-  if (campo.tipo === 'checklist') {
-    const items = campo.config?.items || []
-    return items.some(item => !(valor && valor[item] === true))
-  }
-  return false
-}
+import CampoPersonalizadoInput from './CampoPersonalizadoInput'
 
 export default function ActividadModal({
   actividad, estados, campos, actividades, dependencias, valores,
@@ -82,11 +73,6 @@ export default function ActividadModal({
     setDepsSel(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   }
 
-  const toggleCheck = (campo, item) => {
-    const actual = (valoresForm[campo.id] && typeof valoresForm[campo.id] === 'object') ? valoresForm[campo.id] : {}
-    setValorCampo(campo.id, { ...actual, [item]: !actual[item] })
-  }
-
   const guardar = async (e) => {
     e.preventDefault()
     if (!form.titulo.trim()) { setError('El título es obligatorio'); return }
@@ -96,7 +82,7 @@ export default function ActividadModal({
     }
     for (const campo of camposActivos) {
       if (!campo.requerido) continue
-      if (estaVacio(campo, valoresForm[campo.id])) {
+      if (campoVacio(campo, valoresForm[campo.id])) {
         setError(`Completá el campo requerido "${campo.nombre}"`)
         return
       }
@@ -371,79 +357,11 @@ export default function ActividadModal({
                       <label className="block text-label-md text-on-surface font-semibold mb-1.5">
                         {campo.nombre}{campo.requerido ? ' *' : ''}
                       </label>
-                      {campo.tipo === 'texto' && (
-                        <input
-                          type="text"
-                          className="w-full p-3 bg-surface-container-lowest rounded-xl border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary text-sm"
-                          value={typeof valor === 'string' ? valor : ''}
-                          onChange={(e) => setValorCampo(campo.id, e.target.value)}
-                        />
-                      )}
-                      {campo.tipo === 'numero' && (
-                        <input
-                          type="number"
-                          className="w-full p-3 bg-surface-container-lowest rounded-xl border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary text-sm"
-                          value={valor ?? ''}
-                          onChange={(e) => setValorCampo(campo.id, e.target.value === '' ? '' : Number(e.target.value))}
-                        />
-                      )}
-                      {campo.tipo === 'fecha' && (
-                        <input
-                          type="date"
-                          className="w-full p-3 bg-surface-container-lowest rounded-xl border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary text-sm"
-                          value={typeof valor === 'string' ? valor : ''}
-                          onChange={(e) => setValorCampo(campo.id, e.target.value)}
-                        />
-                      )}
-                      {campo.tipo === 'opcion' && (
-                        <select
-                          className="w-full p-3 bg-surface-container-lowest rounded-xl border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary text-sm cursor-pointer"
-                          value={typeof valor === 'string' ? valor : ''}
-                          onChange={(e) => setValorCampo(campo.id, e.target.value)}
-                        >
-                          <option value="">Seleccionar…</option>
-                          {(campo.config?.opciones || []).map(op => <option key={op} value={op}>{op}</option>)}
-                        </select>
-                      )}
-                      {campo.tipo === 'boolean' && (
-                        <select
-                          className="w-full p-3 bg-surface-container-lowest rounded-xl border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary text-sm cursor-pointer"
-                          value={valor === true ? 'true' : valor === false ? 'false' : ''}
-                          onChange={(e) => setValorCampo(campo.id, e.target.value === '' ? undefined : e.target.value === 'true')}
-                        >
-                          <option value="">Sin definir</option>
-                          <option value="true">Sí</option>
-                          <option value="false">No</option>
-                        </select>
-                      )}
-                      {campo.tipo === 'checklist' && (() => {
-                        const items = campo.config?.items || []
-                        const hechos = items.filter(it => valor && valor[it] === true).length
-                        return (
-                          <div className="space-y-1.5">
-                            <div className="flex items-center gap-2 text-[11px] font-semibold text-on-surface-variant">
-                              <span>{hechos} de {items.length} completados</span>
-                              <div className="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-                                <div
-                                  className="h-full bg-primary rounded-full transition-all"
-                                  style={{ width: items.length ? `${(hechos / items.length) * 100}%` : '0%' }}
-                                />
-                              </div>
-                            </div>
-                            {items.map(item => (
-                              <label key={item} className="flex items-center gap-2.5 text-sm cursor-pointer select-none">
-                                <input
-                                  type="checkbox"
-                                  className="rounded text-primary border-outline-variant/50 focus:ring-primary"
-                                  checked={!!(valor && valor[item] === true)}
-                                  onChange={() => toggleCheck(campo, item)}
-                                />
-                                <span className={valor && valor[item] ? 'text-outline line-through' : 'text-on-surface'}>{item}</span>
-                              </label>
-                            ))}
-                          </div>
-                        )
-                      })()}
+                      <CampoPersonalizadoInput
+                        campo={campo}
+                        valor={valor}
+                        onChange={(v) => setValorCampo(campo.id, v)}
+                      />
                     </div>
                   )
                 })}

@@ -54,13 +54,16 @@ export const tipoEntidadLabel = (value) => TIPOS_ENTIDAD.find(t => t.value === v
 // ------------------------------------------------------------
 
 export async function cargarDatosAgentes() {
-  const [estados, campos, actividades, dependencias, valores, adjuntos] = await Promise.all([
+  const [estados, campos, actividades, dependencias, valores, adjuntos, eventos, eventoCampos, eventoValores] = await Promise.all([
     traerTodo(() => supabase.from('agente_estados').select('*').order('orden').order('id')),
     traerTodo(() => supabase.from('agente_campos').select('*').order('orden').order('id')),
     traerTodo(() => supabase.from('agente_actividades').select('*').order('id', { ascending: false })),
     traerTodo(() => supabase.from('agente_dependencias').select('*')),
     traerTodo(() => supabase.from('agente_valores').select('*')),
     traerTodo(() => supabase.from('agente_adjuntos').select('*').order('id')),
+    traerTodo(() => supabase.from('agente_eventos').select('*').order('fecha', { ascending: false }).order('id', { ascending: false })),
+    traerTodo(() => supabase.from('agente_evento_campos').select('*').order('orden').order('id')),
+    traerTodo(() => supabase.from('agente_evento_valores').select('*')),
   ])
 
   const valoresMap = {}
@@ -69,7 +72,13 @@ export async function cargarDatosAgentes() {
     valoresMap[v.id_actividad][v.id_campo] = v.valor
   }
 
-  return { estados, campos, actividades, dependencias, valoresMap, adjuntos }
+  const eventoValoresMap = {}
+  for (const v of eventoValores) {
+    if (!eventoValoresMap[v.id_evento]) eventoValoresMap[v.id_evento] = {}
+    eventoValoresMap[v.id_evento][v.id_campo] = v.valor
+  }
+
+  return { estados, campos, actividades, dependencias, valoresMap, adjuntos, eventos, eventoCampos, eventoValoresMap }
 }
 
 export async function cargarMunicipios() {
@@ -112,25 +121,59 @@ export async function eliminarActividad(id) {
 // Valores de campos personalizados (upsert manual: UPDATE si existe, INSERT si no)
 // ------------------------------------------------------------
 
-export async function guardarValores(idActividad, campos, valoresForm, existentes = {}) {
+async function guardarValoresTabla(tabla, columnaPadre, idPadre, campos, valoresForm, existentes = {}) {
   for (const campo of campos) {
     if (!Object.prototype.hasOwnProperty.call(valoresForm, campo.id)) continue
     const valor = valoresForm[campo.id]
     const existe = Object.prototype.hasOwnProperty.call(existentes, campo.id)
     if (existe) {
       const { error } = await supabase
-        .from('agente_valores')
+        .from(tabla)
         .update({ valor })
-        .eq('id_actividad', idActividad)
+        .eq(columnaPadre, idPadre)
         .eq('id_campo', campo.id)
       if (error) throw error
     } else {
       const { error } = await supabase
-        .from('agente_valores')
-        .insert({ id_actividad: idActividad, id_campo: campo.id, valor })
+        .from(tabla)
+        .insert({ [columnaPadre]: idPadre, id_campo: campo.id, valor })
       if (error) throw error
     }
   }
+}
+
+export async function guardarValores(idActividad, campos, valoresForm, existentes = {}) {
+  return guardarValoresTabla('agente_valores', 'id_actividad', idActividad, campos, valoresForm, existentes)
+}
+
+export async function guardarEventoValores(idEvento, campos, valoresForm, existentes = {}) {
+  return guardarValoresTabla('agente_evento_valores', 'id_evento', idEvento, campos, valoresForm, existentes)
+}
+
+// ------------------------------------------------------------
+// Eventos (agenda propia: fecha + descripcion y formulario propio)
+// ------------------------------------------------------------
+
+export async function crearEvento(datos) {
+  const { data, error } = await supabase.from('agente_eventos').insert(datos).select().maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function actualizarEvento(id, datos) {
+  const { data, error } = await supabase
+    .from('agente_eventos')
+    .update({ ...datos, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select()
+    .maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function eliminarEvento(id) {
+  const { error } = await supabase.from('agente_eventos').delete().eq('id', id)
+  if (error) throw error
 }
 
 // ------------------------------------------------------------
@@ -240,6 +283,16 @@ export function resumenChecklist(campo, valor) {
   const items = Array.isArray(campo?.config?.items) ? campo.config.items : []
   const hechos = items.filter(item => valor && valor[item] === true).length
   return { hechos, total: items.length }
+}
+
+export function campoVacio(campo, valor) {
+  if (valor === undefined || valor === null || valor === '') return true
+  if (campo.tipo === 'texto') return typeof valor === 'string' && valor.trim() === ''
+  if (campo.tipo === 'checklist') {
+    const items = campo.config?.items || []
+    return items.some(item => !(valor && valor[item] === true))
+  }
+  return false
 }
 
 export function progresoChecklist(campos, valorActividad = {}) {

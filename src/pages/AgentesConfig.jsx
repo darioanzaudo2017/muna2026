@@ -14,7 +14,9 @@ const nuevoEstado = (estados) => ({
   activo: true,
 })
 
-const nuevoCampo = (campos) => ({
+const TABLA_CAMPO = { actividad: 'agente_campos', evento: 'agente_evento_campos' }
+
+const nuevoCampo = (campos, destino = 'actividad') => ({
   id: null,
   nombre: '',
   tipo: 'texto',
@@ -22,9 +24,10 @@ const nuevoCampo = (campos) => ({
   requerido: false,
   orden: campos.reduce((max, c) => Math.max(max, Number(c.orden) || 0), 0) + 1,
   activo: true,
+  destino,
 })
 
-const campoAForm = (campo) => ({
+const campoAForm = (campo, destino = 'actividad') => ({
   id: campo.id,
   nombre: campo.nombre,
   tipo: campo.tipo,
@@ -32,6 +35,7 @@ const campoAForm = (campo) => ({
   requerido: !!campo.requerido,
   orden: campo.orden ?? 0,
   activo: campo.activo !== false,
+  destino,
 })
 
 const formACampo = (form) => {
@@ -61,6 +65,7 @@ export default function AgentesConfig() {
 
   const [estados, setEstados] = useState([])
   const [campos, setCampos] = useState([])
+  const [eventoCampos, setEventoCampos] = useState([])
 
   const [estadoModal, setEstadoModal] = useState(null)
   const [campoModal, setCampoModal] = useState(null)
@@ -73,14 +78,17 @@ export default function AgentesConfig() {
 
   const cargar = async () => {
     try {
-      const [estadosRes, camposRes] = await Promise.all([
+      const [estadosRes, camposRes, eventoCamposRes] = await Promise.all([
         supabase.from('agente_estados').select('*').order('orden').order('id'),
         supabase.from('agente_campos').select('*').order('orden').order('id'),
+        supabase.from('agente_evento_campos').select('*').order('orden').order('id'),
       ])
       if (estadosRes.error) throw estadosRes.error
       if (camposRes.error) throw camposRes.error
+      if (eventoCamposRes.error) throw eventoCamposRes.error
       setEstados(estadosRes.data || [])
       setCampos(camposRes.data || [])
+      setEventoCampos(eventoCamposRes.data || [])
       setError(null)
     } catch (err) {
       console.error('Error cargando configuración de actividades:', err)
@@ -96,13 +104,16 @@ export default function AgentesConfig() {
     Promise.all([
       supabase.from('agente_estados').select('*').order('orden').order('id'),
       supabase.from('agente_campos').select('*').order('orden').order('id'),
+      supabase.from('agente_evento_campos').select('*').order('orden').order('id'),
     ])
-      .then(([estadosRes, camposRes]) => {
+      .then(([estadosRes, camposRes, eventoCamposRes]) => {
         if (!activo) return
         if (estadosRes.error) throw estadosRes.error
         if (camposRes.error) throw camposRes.error
+        if (eventoCamposRes.error) throw eventoCamposRes.error
         setEstados(estadosRes.data || [])
         setCampos(camposRes.data || [])
+        setEventoCampos(eventoCamposRes.data || [])
         setError(null)
         setLoading(false)
       })
@@ -177,21 +188,24 @@ export default function AgentesConfig() {
     }
     setSaving(true)
     try {
+      const esEvento = campoModal.destino === 'evento'
+      const tabla = TABLA_CAMPO[esEvento ? 'evento' : 'actividad']
+      const setLista = esEvento ? setEventoCampos : setCampos
       const payload = formACampo(campoModal)
       if (campoModal.id) {
         const { data, error: err } = await supabase
-          .from('agente_campos')
+          .from(tabla)
           .update(payload)
           .eq('id', campoModal.id)
           .select()
           .maybeSingle()
         if (err) throw err
-        setCampos(prev => prev.map(x => x.id === campoModal.id ? data : x))
+        setLista(prev => prev.map(x => x.id === campoModal.id ? data : x))
         showNotification('Campo actualizado')
       } else {
-        const { data, error: err } = await supabase.from('agente_campos').insert(payload).select().maybeSingle()
+        const { data, error: err } = await supabase.from(tabla).insert(payload).select().maybeSingle()
         if (err) throw err
-        setCampos(prev => [...prev, data])
+        setLista(prev => [...prev, data])
         showNotification('Campo creado')
       }
       setCampoModal(null)
@@ -203,13 +217,16 @@ export default function AgentesConfig() {
     }
   }
 
-  const eliminarCampo = async (campo) => {
+  const eliminarCampo = async (campo, destino = 'actividad') => {
     const ok = window.confirm(`¿Eliminar el campo "${campo.nombre}"?\nSe borran los valores cargados por los agentes para este campo.`)
     if (!ok) return
     try {
-      const { error: err } = await supabase.from('agente_campos').delete().eq('id', campo.id)
+      const esEvento = destino === 'evento'
+      const tabla = TABLA_CAMPO[esEvento ? 'evento' : 'actividad']
+      const setLista = esEvento ? setEventoCampos : setCampos
+      const { error: err } = await supabase.from(tabla).delete().eq('id', campo.id)
       if (err) throw err
-      setCampos(prev => prev.filter(x => x.id !== campo.id))
+      setLista(prev => prev.filter(x => x.id !== campo.id))
       showNotification('Campo eliminado')
     } catch (err) {
       showNotification('Error al eliminar: ' + err.message, 'error')
@@ -235,6 +252,9 @@ export default function AgentesConfig() {
       </div>
     )
   }
+
+  const destinoCampos = tab === 'campos_evento' ? 'evento' : 'actividad'
+  const listaCampos = destinoCampos === 'evento' ? eventoCampos : campos
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface text-on-surface">
@@ -274,13 +294,15 @@ export default function AgentesConfig() {
             </div>
           </div>
           <button
-            onClick={() => tab === 'estados'
-              ? setEstadoModal(nuevoEstado(estados))
-              : setCampoModal(nuevoCampo(campos))}
+            onClick={() => {
+              if (tab === 'estados') setEstadoModal(nuevoEstado(estados))
+              else if (tab === 'campos_evento') setCampoModal(nuevoCampo(eventoCampos, 'evento'))
+              else setCampoModal(nuevoCampo(campos, 'actividad'))
+            }}
             className="bg-primary hover:bg-primary/90 text-on-primary px-4 py-2 rounded-xl font-label-md text-label-md font-bold flex items-center gap-2 shadow-custom-sm transition-all active:scale-95 cursor-pointer border-none"
           >
             <span className="material-symbols-outlined text-[20px]">add</span>
-            <span className="hidden sm:inline">{tab === 'estados' ? 'Nuevo Estado' : 'Nuevo Campo'}</span>
+            <span className="hidden sm:inline">{tab === 'estados' ? 'Nuevo Estado' : tab === 'campos_evento' ? 'Nuevo Campo de Evento' : 'Nuevo Campo'}</span>
             <span className="sm:hidden">Nuevo</span>
           </button>
         </header>
@@ -290,7 +312,8 @@ export default function AgentesConfig() {
           <div className="flex gap-2 bg-surface-container-lowest p-1.5 rounded-2xl border border-outline-variant/30 w-fit">
             {[
               { id: 'estados', label: 'Estados / Etapas', icon: 'view_kanban' },
-              { id: 'campos', label: 'Campos personalizados', icon: 'assignment' },
+              { id: 'campos', label: 'Campos de actividades', icon: 'assignment' },
+              { id: 'campos_evento', label: 'Campos de eventos', icon: 'event' },
             ].map(t => (
               <button
                 key={t.id}
@@ -368,17 +391,21 @@ export default function AgentesConfig() {
               </div>
             )
           ) : (
-            campos.length === 0 ? (
+            listaCampos.length === 0 ? (
               <div className="bg-surface-container-lowest p-12 rounded-2xl border border-outline-variant/30 text-center space-y-2">
                 <span className="material-symbols-outlined text-outline text-[48px]">assignment</span>
-                <h3 className="text-title-sm font-bold text-on-surface">Todavía no hay campos personalizados</h3>
+                <h3 className="text-title-sm font-bold text-on-surface">
+                  {destinoCampos === 'evento' ? 'Todavía no hay campos para eventos' : 'Todavía no hay campos personalizados'}
+                </h3>
                 <p className="text-body-sm text-on-surface-variant">
-                  Definí campos extra (texto, opción, checklist…) que los agentes completan en cada actividad.
+                  {destinoCampos === 'evento'
+                    ? 'Definí campos extra (texto, opción, checklist…) que se completan en el formulario de cada evento.'
+                    : 'Definí campos extra (texto, opción, checklist…) que los agentes completan en cada actividad.'}
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {campos.map(campo => {
+                {listaCampos.map(campo => {
                   const items = campo.tipo === 'opcion' ? campo.config?.opciones : campo.tipo === 'checklist' ? campo.config?.items : null
                   return (
                     <div key={campo.id} className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/40 shadow-custom-sm space-y-3">
@@ -406,14 +433,14 @@ export default function AgentesConfig() {
                       )}
                       <div className="border-t border-outline-variant/20 pt-3 flex items-center justify-between">
                         <button
-                          onClick={() => setCampoModal(campoAForm(campo))}
+                          onClick={() => setCampoModal(campoAForm(campo, destinoCampos))}
                           className="text-primary hover:bg-primary/5 px-3 py-1.5 rounded-xl font-semibold text-sm flex items-center gap-1.5 border-none bg-transparent cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[18px]">edit</span>
                           Editar
                         </button>
                         <button
-                          onClick={() => eliminarCampo(campo)}
+                          onClick={() => eliminarCampo(campo, destinoCampos)}
                           className="text-xs font-semibold px-2.5 py-1 rounded-lg border-none bg-transparent cursor-pointer text-error/80 hover:bg-error/10 hover:text-error"
                         >
                           Eliminar

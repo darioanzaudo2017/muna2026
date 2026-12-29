@@ -4,6 +4,8 @@ import SlideBar from '../components/SlideBar'
 import ActividadModal from '../components/ActividadModal'
 import GanttActividades from '../components/GanttActividades'
 import CalendarioActividades from '../components/CalendarioActividades'
+import CalendarioEventos from '../components/CalendarioEventos'
+import EventoModal from '../components/EventoModal'
 import {
   cargarDatosAgentes, cargarMunicipios, cargarAgentes, actualizarActividad,
   estadoDe, progresoChecklist, rutaEntidad, prioridadLabel, tipoActividadLabel, tipoEntidadLabel,
@@ -11,7 +13,10 @@ import {
 import { fechaCorta } from '../lib/indicadores'
 import { Link } from 'react-router-dom'
 
-const VACIO = { estados: [], campos: [], actividades: [], dependencias: [], valoresMap: {}, adjuntos: [] }
+const VACIO = {
+  estados: [], campos: [], actividades: [], dependencias: [], valoresMap: {}, adjuntos: [],
+  eventos: [], eventoCampos: [], eventoValoresMap: {},
+}
 
 const colorPrioridad = (p) => p === 'alta' ? '#ba1a1a' : p === 'media' ? '#ff7f11' : '#8a8f98'
 
@@ -120,6 +125,7 @@ export default function Actividades() {
   const [filtroAgente, setFiltroAgente] = useState('todos')
   const [busqueda, setBusqueda] = useState('')
   const [modal, setModal] = useState(null) // { actividad } | null
+  const [modalEvento, setModalEvento] = useState(null) // { evento, fecha } | null
   const [colArrastre, setColArrastre] = useState(null)
 
   const showToast = (message, type = 'success') => {
@@ -184,6 +190,15 @@ export default function Actividades() {
         .some(v => (v || '').toLowerCase().includes(texto))
     })
   }, [datos.actividades, filtroAgente, busqueda])
+
+  const eventosVisibles = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    return (datos.eventos || []).filter(ev => {
+      if (filtroAgente !== 'todos' && ev.id_usuario !== filtroAgente) return false
+      if (!texto) return true
+      return [ev.titulo, ev.descripcion].some(v => (v || '').toLowerCase().includes(texto))
+    })
+  }, [datos.eventos, filtroAgente, busqueda])
 
   const estadosKanban = useMemo(() => {
     return [...datos.estados]
@@ -344,6 +359,7 @@ export default function Actividades() {
                 { id: 'tablero', label: 'Tablero', icon: 'view_kanban' },
                 { id: 'gantt', label: 'Gantt', icon: 'view_timeline' },
                 { id: 'calendario', label: 'Calendario', icon: 'calendar_month' },
+                { id: 'eventos', label: 'Eventos', icon: 'event' },
               ].map(v => (
                 <button
                   key={v.id}
@@ -423,6 +439,12 @@ export default function Actividades() {
               estados={datos.estados}
               onOpen={(a) => setModal({ actividad: a })}
             />
+          ) : vista === 'eventos' ? (
+            <CalendarioEventos
+              eventos={eventosVisibles}
+              onNuevoEvento={(fecha) => setModalEvento({ evento: null, fecha })}
+              onEditarEvento={(ev) => setModalEvento({ evento: ev, fecha: null })}
+            />
           ) : (
             <CalendarioActividades
               actividades={visibles}
@@ -444,6 +466,17 @@ export default function Actividades() {
           adjuntos={datos.adjuntos}
           municipios={municipios}
           onClose={() => setModal(null)}
+          onGuardado={() => recargar(true)}
+        />
+      )}
+
+      {modalEvento && (
+        <EventoModal
+          evento={modalEvento.evento}
+          fechaInicial={modalEvento.fecha}
+          eventoCampos={datos.eventoCampos || []}
+          valores={modalEvento.evento ? ((datos.eventoValoresMap || {})[modalEvento.evento.id] || {}) : {}}
+          onClose={() => setModalEvento(null)}
           onGuardado={() => recargar(true)}
         />
       )}
